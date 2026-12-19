@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UniView</title>
+<meta name="claude:search" content="UniView is a lightweight viewer for 3D CAD models and documents. Open or drop STEP, IGES, BREP, STL, 3MF, OBJ, PLY and GLB models, or PDF, Word, JSON, text and image files. It has a view cube, standard views, five display styles, a measure tool with millimetre and inch read-outs, a body list and a right-click toolbar. Also known as a CAD viewer, STEP viewer, STL viewer or eDrawings-style viewer.">
+<style>
+:root{--bg:#f3f2ee;--panel:#fff;--panel2:#f7f6f2;--text:#1f1e1d;--muted:#6f6e69;--line:rgba(0,0,0,.16);--accent:#d85a30;--acc2:#1f8f3a;--shadow:0 4px 18px rgba(0,0,0,.14)}
+:root[data-theme=dark]{--bg:#1d1d1b;--panel:#2a2927;--panel2:#232321;--text:#f1efe8;--muted:#a3a29c;--line:rgba(255,255,255,.18);--acc2:#35d05a;--shadow:0 4px 18px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%}
+#bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.grp{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.grp button{border:0;border-radius:0;border-right:1px solid var(--line)}.grp button:last-child{border-right:0}
+button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+button:hover{background:var(--bg)}button.on{background:var(--accent);color:#fff}
+button svg{width:22px;height:22px;display:block}
+.sp{flex:1}
+#main{position:relative;flex:1;min-height:0}
+#vp{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default}
+#vp canvas{display:block}
+.float{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+#side{left:10px;top:10px;width:210px;max-height:calc(100% - 60px);overflow:auto;padding:8px}
+#side h4,#mp h4{margin:2px 0 6px;font-size:11px;font-weight:600;color:var(--muted);text-transform:none}
+.row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row:hover{background:var(--bg)}.row.sel{background:var(--accent);color:#fff}
+.row span{overflow:hidden;text-overflow:ellipsis;flex:1}
+.row .x{flex:none;opacity:.6;padding:0 4px}.row .x:hover{opacity:1}
+.sw{width:10px;height:10px;border-radius:3px;flex:none;border:1px solid var(--line)}
+#mp{right:10px;top:250px;width:250px;max-height:calc(100% - 300px);overflow:auto;padding:10px;display:none}
+#mp .seg{display:flex;margin:0 0 8px}
+#mp .seg button{flex:1;justify-content:center;min-height:28px;padding:3px 6px;border-radius:0;border-right-width:0}
+#mp .seg button:first-child{border-radius:8px 0 0 8px}#mp .seg button:last-child{border-radius:0 8px 8px 0;border-right-width:1px}
+#mres table{width:100%;border-collapse:collapse}#mres td{padding:3px 0;vertical-align:top}#mres td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#mres .t{font-weight:600;margin:6px 0 2px}#mres .m{color:var(--muted)}
+#mres small{display:block;font-weight:400;color:var(--muted)}
+.lbl{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--panel);border:1.5px solid var(--acc2);color:var(--text);text-align:center}
+.lbl small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+#status{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);pointer-events:none}
+#hint{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--muted);pointer-events:none;text-align:right}
+#ctx{display:none;padding:4px;gap:3px;flex-wrap:wrap;max-width:560px;z-index:20}
+#ctx button{min-height:30px;padding:3px 7px;border-color:transparent}#ctx button:hover{border-color:var(--line)}
+#ctx i{width:1px;align-self:stretch;background:var(--line);margin:2px 3px}
+#set{display:none;right:8px;top:6px;padding:12px;width:270px;z-index:30}
+#set label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+#doc{position:absolute;inset:0;overflow:auto;background:var(--bg);display:none;padding:16px 16px 60px 236px}
+#doc .page{display:block;margin:0 auto 14px;background:#fff;color:#111;box-shadow:var(--shadow)}
+#doc .sheet{max-width:860px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:28px 34px;overflow-wrap:anywhere}
+#doc .sheet img{max-width:100%}#doc .sheet table{border-collapse:collapse}#doc .sheet td,#doc .sheet th{border:1px solid var(--line);padding:3px 7px}
+#doc pre{margin:0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Consolas,Menlo,monospace}
+.jk{color:#2f6fd0}.js{color:#1f8f3a}.jn{color:#c0562b}.jb{color:#9a4fd0}
+#dz{position:absolute;right:16px;bottom:16px;padding:4px;display:none;gap:4px;z-index:5}
+#side .tgl{width:100%;justify-content:center;margin-bottom:4px;min-height:28px;padding:2px 6px;font-size:12px}#side.shut{width:auto;padding:4px}#side.shut .tgl{margin:0}
+#pad{display:none;left:10px;bottom:34px;padding:5px;gap:4px;grid-template-columns:repeat(3,46px);z-index:6;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad button{width:46px;height:46px;min-height:0;padding:0;justify-content:center;font-size:19px;touch-action:none}
+@media (pointer:coarse){button{min-height:42px;min-width:42px;justify-content:center}.row{padding:9px 8px}input[type=checkbox]{width:20px;height:20px}select{min-height:38px}#side .tgl{min-height:40px}#mp .seg button{min-height:40px}}
+@media (max-width:699px){#side{width:190px;max-height:45%}#mp{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:30%;padding:6px 8px}#mp h4{display:none}#mp .seg{margin-bottom:5px}#mCopy{display:none}#pad{grid-template-columns:repeat(3,42px)}#pad button{width:42px;height:42px}#hint{display:none}#bar{gap:4px;padding:4px}#doc{padding:10px 10px 70px}#status{max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;left:auto;right:8px;bottom:auto;top:6px;display:none}#ctx{max-width:calc(100% - 8px)}#set{max-width:calc(100% - 16px)}}
+#drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#drop div{max-width:440px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:16px;padding:30px 34px;background:var(--panel2)}
+#drop b{display:block;font-size:17px;color:var(--text);margin-bottom:6px;font-weight:600}
+#busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.25);z-index:40}
+#busy div{background:var(--panel);padding:14px 22px;border-radius:10px;box-shadow:var(--shadow)}
+#toast{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;box-shadow:var(--shadow);display:none;max-width:80%;z-index:50}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="bar">
+  <button id="bOpen" title="Open files (or drop them anywhere)"></button>
+  <div class="grp" id="gViews"></div>
+  <div class="grp"><button id="bFit" title="Zoom to fit (F)"></button><button id="bReset" title="Reset view, bodies and selection">Reset</button></div>
+  <div class="grp" id="gStyles"></div>
+  <button id="bProj" title="Switch between orthographic and perspective"></button>
+  <button id="bMarks" title="Centre marks, centre lines and axes"></button>
+  <button id="bMeasure" title="Measure (M)"></button>
+  <span class="sp"></span>
+  <button id="bSet" title="Settings"></button>
+  <input type="file" id="fin" multiple hidden>
+</div>
+<div id="main">
+  <div id="vp"></div>
+  <div id="doc"></div>
+  <div id="drop"><div><b>Drop a file here, or press Open</b>3D: STEP, IGES, BREP, STL, 3MF, OBJ, PLY, GLB<br>Documents: PDF, Word (.docx), JSON, text, CSV, images</div></div>
+  <div id="side" class="float"></div>
+  <div id="mp" class="float">
+    <h4>Units</h4><div class="seg" id="mUnits"></div>
+    <h4>Distances</h4><div class="seg" id="mMode"></div>
+    <div id="mres"></div>
+    <button id="mCopy" style="margin-top:8px;width:100%;justify-content:center">Copy results</button>
+  </div>
+  <div id="labels"></div>
+  <div id="status"></div><div id="hint"></div>
+  <div id="dz" class="float"><button id="zOut" title="Zoom out">−</button><button id="zFit" title="Fit width">Fit</button><button id="zIn" title="Zoom in">+</button></div>
+  <div id="pad" class="float"><button data-r="ccw" title="Roll left" aria-label="Roll left">⟲</button><button data-r="up" title="Tilt up" aria-label="Tilt up">▲</button><button data-r="cw" title="Roll right" aria-label="Roll right">⟳</button><button data-r="left" title="Turn left" aria-label="Turn left">◀</button><button data-r="fit" title="Zoom to fit" aria-label="Zoom to fit">⛶</button><button data-r="right" title="Turn right" aria-label="Turn right">▶</button><span></span><button data-r="down" title="Tilt down" aria-label="Tilt down">▼</button><span></span></div>
+  <div id="ctx" class="float"></div>
+  <div id="set" class="float">
+    <label>Reverse mouse-wheel zoom <input type="checkbox" id="sInv"></label>
+    <label>Up axis <select id="sUp"><option value="z">Z up</option><option value="y">Y up</option></select></label>
+    <label>File units <select id="sUnit"><option value="auto">From file</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">inch</option></select></label>
+    <label>Horizon (tangent) lines <select id="sTan"><option value="dashed">Dashed</option><option value="solid">Solid</option><option value="off">Off</option></select></label>
+    <label>Rotate arrows <select id="sPad"><option value="auto">On touch screens</option><option value="on">Always</option><option value="off">Never</option></select></label>
+    <label>Theme <select id="sTheme"><option value="auto">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>See-through bodies <input type="checkbox" id="sXray"></label>
+    <label>Drag to move bodies <input type="checkbox" id="sMove"></label>
+    <div style="color:var(--muted);font-size:12px;margin-top:8px">Mouse: middle button rotates (or Alt + left), Ctrl or Shift + middle pans, wheel zooms toward the pointer, right-click opens the quick toolbar. Touch: drag pans, pinch zooms, tap selects, press and hold opens the quick toolbar, the arrow pad rotates.</div>
+  </div>
+  <div id="busy"><div>Loading…</div></div>
+  <div id="toast"></div>
+</div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/LineSegmentsGeometry.js"></script>
+<script src="lib/LineMaterial.js"></script>
+<script src="lib/LineSegments2.js"></script>
+<script src="js/topo.js"></script>
+<script src="js/docs.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
