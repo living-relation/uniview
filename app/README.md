@@ -13,6 +13,7 @@ A small viewer for 3D models and documents. No install. Read-only.
 
 ## Mouse and keys
 - Middle button: rotate (Alt + left also works). Ctrl or Shift + middle: pan. Wheel: zoom toward the pointer.
+- Touch: drag pans, pinch zooms, tap selects, press and hold opens the quick toolbar, the arrow pad rotates.
 - Left click: select. Right click: quick toolbar. F: fit. M: measure. Esc: clear, then close.
 
 ## Embed it
