@@ -1,5 +1,16 @@
-node_modules/
+# Branch checklist (workstation-core): local only
+TASK.md
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
 __pycache__/
 *.pyc
-TASK.md
-.DS_Store
+.venv/
+
+# Node
+node_modules/
