@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "stores": [
+    "code",
+    "docs"
+  ],
+  "branch_mode": "integration",
+  "integration_branch": "feat/uniview",
+  "base_branch": "main",
+  "sweep_trigger": 2,
+  "branch_owners": [
+    "living-relation"
+  ],
+  "autopilot": {
+    "tracker": "github",
+    "spec_home": "github-issues",
+    "labels": [
+      "needs-info",
+      "ready-for-agent",
+      "in-progress",
+      "needs-human",
+      "wontfix"
+    ],
+    "glossary": "GLOSSARY.md",
+    "trust_rung": 3,
+    "test": "npm test",
+    "typecheck": null,
+    "ui": null
+  },
+  "template_id": "da07757c9623"
+}

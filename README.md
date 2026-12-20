@@ -1,55 +1,114 @@
-# UniView
+<p align="center">
+  <img src="docs/images/screenshot.png" alt="UniView showing a funnel model with the measure tool open" width="760">
+</p>
 
-A lightweight, read-only viewer for 3D CAD models and documents. It is plain HTML and JavaScript: no install, no build step, works offline.
+<h1 align="center">UniView</h1>
 
-## Use it
-- Open `app/index.html` in a browser, or host the `app/` folder on any web server (`npm run serve`).
-- Drop files on the page, or press **Open**.
+<p align="center"><b>A lightweight, read-only viewer for 3D CAD models and documents. No install, works offline.</b></p>
 
-## File types
+<p align="center">
+  <a href="https://github.com/living-relation/uniview/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/living-relation/uniview/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/living-relation/uniview/actions/workflows/state-files-gate.yml"><img alt="State files check" src="https://github.com/living-relation/uniview/actions/workflows/state-files-gate.yml/badge.svg"></a>
+  <a href="https://github.com/living-relation/uniview/actions/workflows/state-fresh.yml"><img alt="State fresh check" src="https://github.com/living-relation/uniview/actions/workflows/state-fresh.yml/badge.svg"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#what-it-opens">What it opens</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#how-to-use-it">How to use it</a> ·
+  <a href="#whats-inside">What's inside</a> ·
+  <a href="#tests">Tests</a> ·
+  <a href="#learn-more">Learn more</a>
+</p>
+
+---
+
+## Quick start
+
+| Step | Do this |
+|---|---|
+| 1 | Get a copy: `git clone https://github.com/living-relation/uniview.git` |
+| 2 | Open `app/index.html` in a browser (double-click works) |
+| 3 | Drop a file on the page, or press **Open** |
+
+Want it on a web server instead? Run `npm run serve` and browse to http://localhost:8080.
+
+## What it opens
+
 | Kind | Types | Notes |
-| --- | --- | --- |
-| CAD solids | STEP/STP, IGES/IGS, BREP | True faces and edges, so measuring is exact |
-| Meshes | STL, 3MF, OBJ, PLY, GLB/GLTF | Edges are worked out from crease angles (15 degrees) |
-| Documents | PDF, DOCX, JSON, CSV/TSV, text and code files | Read-only, zoom in and out |
+|---|---|---|
+| CAD solids | STEP/STP, IGES/IGS, BREP | True faces and edges, so measuring is exact. Inch STEP files are read as inches. |
+| Meshes | STL (binary and text), 3MF, OBJ, PLY, GLB/GLTF | Edges are worked out from crease angles |
+| Documents | PDF, Word (.docx), JSON, CSV/TSV, text, Markdown, G-code and code files | Read-only, zoom in and out |
 | Images | PNG, JPG, SVG, GIF, WebP, BMP | |
+| Not possible | SLDPRT, SLDASM, F3D, IPT, CATPART, DWG | A browser can't read these. Export a STEP (or a PDF for drawings). |
 
-Native CAD files (SLDPRT, SLDASM, F3D, IPT, CATPART, DWG) cannot be read in a browser. Export a STEP, or a PDF for drawings.
+## Features
 
-## Controls
+| Feature | What it does for you | Status |
+|---|---|---|
+| View cube and standard views | Front, Left, Top, Trimetric, Isometric; click the cube for any face, edge or corner | 🟢 works |
+| Orthographic or perspective | One button switches | 🟢 works |
+| Five display styles | Wireframe, hidden lines visible, hidden lines removed, shaded, shaded with edges | 🟢 works |
+| Horizon lines | Curved faces show dashed outline lines as you turn the model | 🟢 works |
+| Measure tool | Length, diameter, radius, area, volume; distance or angle between up to 3 picks; mm, inch or both | 🟢 works |
+| Body list | Show, hide or select whole bodies; drag bodies apart | 🟢 works |
+| Quick toolbar | Right-click (or press and hold) for the views and actions that fit what you clicked | 🟢 works |
+| Touch and phones | Pan, pinch zoom, tap, rotate arrow pad, big buttons | 🟢 works (tested on an emulated phone) |
+| Documents | PDF pages, Word, JSON, tables and images | 🟢 works |
+| Remembers your settings | Wheel direction, units, up axis, theme, rotate arrows | 🟢 works |
+
+Status key: 🟢 works · 🟡 planned or in progress · 🔴 broken
+
+## How to use it
+
 | Action | Mouse | Touch |
-| --- | --- | --- |
+|---|---|---|
 | Rotate | Middle button (or Alt + left) | Arrow pad |
 | Pan | Ctrl or Shift + middle button | One-finger drag |
 | Zoom | Wheel, toward the pointer | Pinch |
 | Select | Left click | Tap |
 | Quick toolbar | Right click | Press and hold |
 
-Keys: `F` fit, `M` measure, `Esc` clear picks, then close the tool.
+Keys: `F` fit, `M` measure, `Esc` clears your picks, then closes the measure tool.
 
-## Features
-- View cube with hover highlight, Front / Left / Top / Trimetric / Isometric, orthographic or perspective.
-- Five display styles: wireframe, hidden lines visible, hidden lines removed, shaded, shaded with edges. Horizon lines of curved faces are dashed.
-- Measure tool: single items (length, diameter, radius, area, volume) and distances or angles between up to three picks; mm, inch or both; shortest or point-to-point.
-- Body list with show and hide, centre marks and axes, see-through bodies, drag-to-move bodies.
-- Settings are kept in the browser (wheel direction, units, up axis, theme, rotate arrows).
+To put UniView in your own web page or app, see [docs/embedding.md](docs/embedding.md).
 
-## Embed it
-- `<iframe src="app/index.html?src=https://your.site/part.step"></iframe>` (separate several files with commas).
-- Files beside the viewer: put them in `app/files/` and list them in `app/files/manifest.json`: `{"files":["part.step","drawing.pdf"],"open":0}`.
-- Same page: `UniView.load(name, arrayBuffer)`, `UniView.openUrl(url)`, `UniView.view('front')`, `UniView.style('edges')`, `UniView.fit()`, `UniView.measure(true)`.
-- Parent page: `frame.contentWindow.postMessage({type:'uniview.load', name:'part.stl', data:arrayBuffer}, '*')`.
+## What's inside
 
-## Layout
-| Path | What |
-| --- | --- |
-| `app/index.html`, `app/js/` | The viewer: `app.js` (view, picking, UI), `topo.js` (edges, faces, measure maths), `docs.js` (documents) |
-| `app/lib/` | Bundled libraries, loaded only when a file needs them. Rebuild with `npm ci && npm run libs` |
+| Path | What it is |
+|---|---|
+| `app/` | The viewer itself: copy this folder anywhere and open `index.html` |
+| `app/js/` | Viewer code: `app.js` (view, picking, buttons), `topo.js` (edges, faces, measure maths), `docs.js` (documents) |
+| `app/lib/` | Bundled libraries, loaded only when a file needs them (see [THIRD-PARTY.md](THIRD-PARTY.md)) |
 | `app/files/` | Files shown at start, listed in `manifest.json` |
-| `test/` | `npm test` (geometry maths, runs in CI) and `npm run e2e` (browser tests, needs `pip install playwright` and Chrome; set `CHROME` to its path if needed) |
+| `test/` | Unit tests, browser tests and sample files of every type |
+| `docs/` | Longer guides and pictures |
+| `SPEC.md`, `DECISIONS.md`, `GLOSSARY.md` | What it must do, why it is built this way, and the words it uses |
+| `AGENTS.md`, `.claude/`, `.cursor/` | Instructions for AI helpers |
+| `STATE.md`, `BACKLOG.md`, `archives/` | Where work stands, what is next, and past work |
+| `repo-profile.json` | Settings for this repo's AI helpers |
 
 ## Tests
-- `npm test`: edge and face detection, measure maths, STEP import.
-- `npm run e2e`: opens every file type in `test/fixtures/`, drives the mouse controls and the measure tool, then repeats on a phone-size touch page.
 
-See `THIRD-PARTY.md` for the bundled libraries and their licences.
+| Check | How to run it | Runs on its own? |
+|---|---|---|
+| Geometry and measure maths, STEP import | `npm ci && npm test` | Yes, on every pull request |
+| Every file type, mouse, touch | `pip install playwright`, then `npm run e2e` | No, run it before a release |
+| State files | `bash .github/state-files-gate.sh HEAD` | Yes, on every pull request |
+| State fresh | `bash .github/state-fresh.sh origin/main HEAD` | Yes, on every pull request |
+
+## Learn more
+
+| Page | Read it when |
+|---|---|
+| [docs/embedding.md](docs/embedding.md) | You want UniView inside a web page or another app |
+| [SPEC](SPEC.md) | You want to know what UniView must do |
+| [DECISIONS](DECISIONS.md) | You wonder why something was done a certain way |
+| [GLOSSARY](GLOSSARY.md) | A word is unclear |
+| [THIRD-PARTY.md](THIRD-PARTY.md) | You need the bundled libraries and their licences |
+
+---
+
+<sub>Started 2026-12-19 from the workstation-core new-repo template.</sub>
