@@ -12,7 +12,7 @@
   "devDependencies": {
     "three": "0.128.0",
     "occt-import-js": "0.0.23",
-    "pdfjs-dist": "3.11.174",
+    "pdfjs-dist": "6.5.438",
     "mammoth": "1.13.1"
   }
 }
