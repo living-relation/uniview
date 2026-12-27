@@ -38,7 +38,19 @@
 
   /* ---------- three setup ---------- */
   const vp = $('#vp'); let W = 1, H = 1;
-  const renderer = new T3.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(dpr); renderer.autoClear = false; vp.appendChild(renderer.domElement);
+  /* built here, not in index.html, so an older model page gets it too when only its js files are renewed */
+  const no3d = document.createElement('div'); no3d.id = 'no3d'; no3d.setAttribute('role', 'alert'); no3d.style.cssText = 'display:none;padding:10px 14px;background:var(--accent);color:#fff;font-size:14px;font-weight:600'; $('#main').before(no3d);
+  const say3d = t => { no3d.textContent = t; no3d.style.display = t ? 'block' : 'none'; };
+  let renderer;
+  try {
+    renderer = new T3.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.domElement.addEventListener('webglcontextlost', () => say3d('The 3D picture stopped, often because the device ran low on memory. If it does not come back, reload the page.'));
+    renderer.domElement.addEventListener('webglcontextrestored', () => { say3d(''); need(); });
+  } catch (e) { /* no WebGL: say so, and keep the buttons and documents working with a renderer that draws nothing */
+    const no = () => { }; renderer = { domElement: document.createElement('canvas'), setPixelRatio: no, setSize: no, setViewport: no, setScissor: no, setScissorTest: no, clear: no, clearDepth: no, render: no };
+    say3d('This browser or app could not start 3D, so models cannot be shown here. Try the page in Chrome. Documents still open.');
+  }
+  renderer.setPixelRatio(dpr); renderer.autoClear = false; vp.appendChild(renderer.domElement);
   const scene = new T3.Scene(), world = new T3.Group(); scene.add(world);
   const ocam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 10), pcam = new T3.PerspectiveCamera(32, 1, 0.1, 10); let cam = ocam;
   const rig = new T3.Group(); scene.add(rig); rig.add(new T3.AmbientLight(0xffffff, 0.62));

@@ -83,7 +83,7 @@ To put UniView in your own web page or app, see [docs/embedding.md](docs/embeddi
 | `app/js/` | Viewer code: `app.js` (view, picking, buttons), `topo.js` (edges, faces, measure maths), `docs.js` (documents) |
 | `app/lib/` | Bundled libraries, loaded only when a file needs them (see [THIRD-PARTY.md](THIRD-PARTY.md)) |
 | `app/files/` | Files shown at start, listed in `manifest.json`. `name.ext.b64.txt` is a file stored as base64 text, for hosts that don't serve model files |
-| `skill/SKILL.md` | The claude.ai skill: how Claude shows a model with the one UniView page |
+| `docs/model-pages.md` | How Claude shows a model with the one UniView page |
 | `test/` | Unit tests, browser tests and sample files of every type |
 | `docs/` | Longer guides and pictures |
 | `SPEC.md`, `DECISIONS.md`, `GLOSSARY.md` | What it must do, why it is built this way, and the words it uses |
@@ -96,7 +96,7 @@ To put UniView in your own web page or app, see [docs/embedding.md](docs/embeddi
 | Check | How to run it | Runs on its own? |
 |---|---|---|
 | Geometry and measure maths, STEP import | `npm ci && npm test` | Yes, on every pull request |
-| Every file type, mouse, touch | `pip install playwright`, then `npm run e2e` | No, run it before a release |
+| Every file type, mouse, touch, 3D not available | `pip install playwright`, then `npm run e2e` | No, run it before a release |
 | State files | `bash .github/state-files-gate.sh HEAD` | Yes, on every pull request |
 | State fresh | `bash .github/state-fresh.sh origin/main HEAD` | Yes, on every pull request |
 
