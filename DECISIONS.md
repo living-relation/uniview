@@ -44,6 +44,7 @@ Entry format: `## D-YYYY-MM-DD-<slug>: <title>`, then ID, Status, Context, Decis
 - **Rejected:** a smaller joining angle (rounded corners fall apart into slivers); drawing tangent lines (changes the look nobody asked to change).
 - **Limits:** a curve made of steps over 15 degrees still counts as separate flats. Splitting adds up to about 3 seconds on a mesh of half a million triangles. A very fine mesh saved with 3 decimals can still split a smooth shape (a ball of 488,600 triangles gives 4,317 faces; at 65,024 triangles it stays one).
 - **Speed:** whether the square-on line lies on a flat face is looked up in a tree of boxes per face, not by walking every triangle: two plates with 900 holes that do not lie opposite each other froze the page for over 6 seconds, now under 0.1 (2026-12-27).
+- **Fixed after:** a face and a parallel edge or hole axis beside it gave a slanted, too long distance (70.7 instead of 57 mm); every such pair on the sample clip is now tested in both orders (2026-12-27).
 - **Held by:** the mesh faces and many holes tests in `test/topo.test.js`, `test/e2e/measure.py`.
 - **Supersedes:** none.
 - **Reopen if:** a real part picks a wrong face.

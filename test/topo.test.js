@@ -58,6 +58,11 @@ require('occt-import-js')().then(occt=>{
   // faces that do not overlap: a helper line leads from the end of the measure line back to the face
   const bx=box(10,10,10),by=T.buildTopo(bx.map((q,i)=>i%3===0?q+40:i%3===2?q+30:q),null,null),bz=T.buildTopo(bx,null,null),up=t=>[...Array(6).keys()].find(f=>T.faceInfo(t,f).n[2]>0.9),dn=t=>[...Array(6).keys()].find(f=>T.faceInfo(t,f).n[2]<-0.9);
   const mm=T.pairMeasure(T.geomOf(bz,{type:'face',id:up(bz),pick:[5,5,10]}),T.geomOf(by,{type:'face',id:dn(by),pick:[45,5,30]}),'normal');near(mm.vals[0].v,20);assert.equal(mm.ext.length,1);
+  // every flat face with every parallel straight edge, hole axis and flat face, in both orders: the line is square-on and the value is the height above the plane
+  {const flats=F.filter(i=>i.kind==='plane'),items=[...flats.map(i=>[{type:'face',id:i.f},i.p,null,i.n]),...F.filter(i=>i.kind==='cyl').map(i=>[{type:'face',id:i.f},i.p0,i.d]),...tp.edges.filter(e=>e.kind==='line').map(e=>[{type:'edge',id:e.id},e.p,e.d])];let pairs=0;
+    for(const f of flats)for(const [ent,p0,d,n] of items){if(n?Math.abs(V.dot(n,f.n))<0.99999994:Math.abs(V.dot(d,f.n))>3e-4)continue;const h=Math.abs(V.dot(V.sub(p0,f.p),f.n)),X=T.geomOf(tp,{type:'face',id:f.f}),Y=T.geomOf(tp,ent);
+      for(const [a,b] of [[X,Y],[Y,X]]){const m=T.pairMeasure(a,b,'normal');pairs++;near(m.vals[0].v,h,0.02);near(V.dist(...m.seg),m.vals[0].v);}}
+    assert(pairs>5000,`${pairs}`);}
   // same part with numbers rounded to 3 decimals, turned in space
   const c=Math.cos(0.7),s=Math.sin(0.7),q=p.slice();for(let i=0;i<q.length;i+=3){const x=c*p[i]-s*p[i+1],y=s*p[i]+c*p[i+1],z=p[i+2];q[i]=x;q[i+1]=c*y-s*z;q[i+2]=s*y+c*z;for(let k=0;k<3;k++)q[i+k]=Math.round(q[i+k]*1000)/1000;}
   const tq=T.buildTopo(q,null,null);assert([...Array(tq.nF).keys()].some(f=>{const i=T.faceInfo(tq,f);return i.kind==='plane'&&Math.abs(i.area-1000)<0.5;}));
