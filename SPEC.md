@@ -35,6 +35,8 @@ Agents keep this file current as requirements come in from the owner. Every row 
 | Rotation centre | Middle of the model's bounding box, so the model never wobbles |
 | Measure picks | 3 at most; a 4th is ignored |
 | Measure display | Measuring switches the style to shaded with edges |
+| Face pick (owner, 2026-12-27) | One click picks one real face, in mesh files too: a flat face stops at the tangent of a rounded corner, and the corner is its own face (as in SolidWorks) |
+| Measure line (owner, 2026-12-27) | Always shown, in every measure mode, with the value on it; picked faces are filled and outlined. Square-on between two faces: the line touches both faces, or a thin helper line leads back to the one it misses. An area has no line |
 | Settings kept between visits | Wheel direction, units, measure mode, up axis, theme, horizon lines, rotate arrows, style, projection, centre marks |
 | Size | No install; heavy libraries load only when a file needs them |
 | Files | Never changed: the viewer is read-only |

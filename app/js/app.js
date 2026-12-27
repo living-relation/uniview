@@ -54,7 +54,7 @@
     sil: dashMat(0x1b1b1b, 7, 11), silHid: dashMat(0x888888, 3, 8, { depthFunc: T3.GreaterDepth, depthWrite: false }),
     mark: dashMat(0x2f7fe0, 9, 14, { depthTest: false }),
     hl: (strong) => new T3.MeshBasicMaterial({ color: 0xd85a30, transparent: true, opacity: strong ? 0.62 : 0.32, side: T3.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    fat: (color, w) => { const m = new T3.LineMaterial({ color, linewidth: w, depthTest: false }); m.resolution.set(W, H); fats.push(m); return m; }
+    fat: (color, w) => { const m = new T3.LineMaterial({ color, linewidth: w, depthTest: false, transparent: true }); m.resolution.set(W, H); fats.push(m); return m; }
   };
   const fats = []; const PALETTE = [0x9db7d1, 0xd6b38a, 0xa9c9a4, 0xc9a9c7, 0xd1cf9d, 0x9dd1cd, 0xd19d9d, 0xb0b0d8];
 
@@ -209,7 +209,12 @@
       m.bodies.forEach(b => { if (!b.visible) return; const x = ortho ? _v.x : _v.x - b.group.position.x, y = ortho ? _v.y : _v.y - b.group.position.y, z = ortho ? _v.z : _v.z - b.group.position.z, key = ortho + '|' + x + '|' + y + '|' + z; if (key !== b.silKey) { b.silKey = key; updateSil(b, ortho, x, y, z); } });
     }
     renderer.setViewport(0, 0, W, H); renderer.clear(); renderer.render(scene, cam); drawCube();
-    for (const l of labels) { _v.copy(l.p); m.root.localToWorld(_v).project(cam); l.el.style.transform = `translate(${Math.round((_v.x * 0.5 + 0.5) * W)}px,${Math.round((0.5 - _v.y * 0.5) * H)}px) translate(-50%,-50%)`; }
+    for (const l of labels) {
+      const at = p => { _v.set(p[0], p[1], p[2]); m.root.localToWorld(_v).project(cam); return [(_v.x * 0.5 + 0.5) * W, (0.5 - _v.y * 0.5) * H]; }; let [x, y] = at(l.p.toArray());
+      /* the value sits on its line, but a line too short to show past it gets the value just above */
+      if (l.seg) { const a = at(l.seg[0]), b = at(l.seg[1]), dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]); if (dx < l.el.offsetWidth + 16 && dy < l.el.offsetHeight + 16) y -= dy / 2 + l.el.offsetHeight / 2 + 10; }
+      l.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`;
+    }
   }
   function resize() {
     W = Math.max(1, vp.clientWidth); H = Math.max(1, vp.clientHeight); renderer.setSize(W, H);
@@ -244,14 +249,15 @@
   }
   function hl(ent, strong) {
     const b = ent.b, tp = b.tp; let o;
-    if (ent.type === 'face') { const ft = tp.faceTris.subarray(tp.faceStart[ent.id], tp.faceStart[ent.id + 1]), ia = new Uint32Array(ft.length * 3); for (let i = 0; i < ft.length; i++) ia.set(tp.cidx.subarray(ft[i] * 3, ft[i] * 3 + 3), i * 3); const g = new T3.BufferGeometry(); g.setAttribute('position', b.mesh.geometry.attributes.position); g.setIndex(new T3.BufferAttribute(ia, 1)); o = new T3.Mesh(g, M.hl(strong)); }
+    if (ent.type === 'face') { const ft = tp.faceTris.subarray(tp.faceStart[ent.id], tp.faceStart[ent.id + 1]), ia = new Uint32Array(ft.length * 3); for (let i = 0; i < ft.length; i++) ia.set(tp.cidx.subarray(ft[i] * 3, ft[i] * 3 + 3), i * 3); const g = new T3.BufferGeometry(); g.setAttribute('position', b.mesh.geometry.attributes.position); g.setIndex(new T3.BufferAttribute(ia, 1)); o = new T3.Mesh(g, M.hl(strong));
+      const bd = strong ? TP.faceBorder(tp, ent.id) : []; if (bd.length) { const lg = new T3.LineSegmentsGeometry(); lg.setPositions(bd); const ln = new T3.LineSegments2(lg, M.fat(0xd85a30, 3)); ln.renderOrder = 9; ln.frustumCulled = false; o.add(ln); } }
     else if (ent.type === 'body') o = new T3.Mesh(b.mesh.geometry, M.hl(false));
     else if (ent.type === 'edge') { const e = tp.edges[ent.id], n = e.pts.length / 3, a = []; for (let i = 0; i < n - 1 + (e.closed ? 1 : 0); i++) { const j = (i + 1) % n; a.push(e.pts[i * 3], e.pts[i * 3 + 1], e.pts[i * 3 + 2], e.pts[j * 3], e.pts[j * 3 + 1], e.pts[j * 3 + 2]); } const g = new T3.LineSegmentsGeometry(); g.setPositions(a); o = new T3.LineSegments2(g, M.fat(0xd85a30, strong ? 4.5 : 3)); }
     else { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array([tp.wpos[ent.id * 3], tp.wpos[ent.id * 3 + 1], tp.wpos[ent.id * 3 + 2]]), 3)); o = new T3.Points(g, new T3.PointsMaterial({ color: 0xd85a30, size: (strong ? 12 : 9) * dpr, sizeAttenuation: false, depthTest: false })); }
     o.renderOrder = 9; o.frustumCulled = false; b.group.add(o); return o;
   }
   const drop = o => { if (o && o.parent) o.parent.remove(o); };
-  let hoverHL = null, selHL = [], mObjs = [];
+  let hoverHL = null, selHL = [], mObjs = [], mLines = [];
   const isSel = e => S.sel.findIndex(x => x.key === e.key);
   function setHover(ent) {
     if ((ent ? ent.key : '') === (S.hover ? S.hover.key : '')) return; S.hover = ent; drop(hoverHL); hoverHL = ent && isSel(ent) < 0 ? hl(ent, false) : null; status(); need();
@@ -280,36 +286,38 @@
   const cell = f => f[0] + (f[1] ? '<small>' + f[1] + '</small>' : '');
   let copyText = '';
   function renderMeasure() {
-    mObjs.forEach(drop); mObjs = []; labels.forEach(l => l.el.remove()); labels.length = 0; copyText = '';
+    mObjs.forEach(drop); mObjs = []; labels.forEach(l => l.el.remove()); labels.length = 0; copyText = ''; mLines = [];
     $('#mp').style.display = S.measure && S.model ? 'block' : 'none'; placePad(); if (!S.measure || !S.model) return;
     document.querySelectorAll('#mUnits button').forEach(b => b.classList.toggle('on', b.dataset.v === dispUnits()));
     document.querySelectorAll('#mMode button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.mmode));
-    const sel = S.sel, m = S.model, segs = []; let html = '';
+    const sel = S.sel, m = S.model, segs = [], exts = []; let html = '';
     const rows = rs => '<table>' + rs.map(r => { const f = fmt(r.v, r.t); copyText += r.name + ': ' + f.join(' / ') + '\n'; return `<tr><td>${r.name}</td><td>${cell(f)}</td></tr>`; }).join('') + '</table>';
     const title = t => { copyText += t + '\n'; return `<div class="t">${t}</div>`; };
-    const label = (p, f) => { const el = document.createElement('div'); el.className = 'lbl'; el.innerHTML = cell(f); $('#labels').appendChild(el); labels.push({ el, p: new T3.Vector3(p[0], p[1], p[2]) }); };
+    const label = (p, f, seg) => { const el = document.createElement('div'); el.className = 'lbl'; el.innerHTML = cell(f); $('#labels').appendChild(el); labels.push({ el, p: new T3.Vector3(p[0], p[1], p[2]), seg }); };
     const G = e => TP.geomOf(e.b.tp, e, e.b.group.position.toArray());
     if (!sel.length) html = '<div class="m">Click a face, an edge or a corner point. Pick 2 or 3 things to measure between them. Click a body name to measure the whole body.</div>';
     else if (sel.length === 1) {
       const e = sel[0];
       if (e.type === 'body') { const tp = e.b.tp, [mn, mx] = tp.bbox; html = title('Body: ' + e.b.name) + rows([{ name: 'Volume', v: tp.volume, t: 'vol' }, { name: 'Surface area', v: tp.area, t: 'area' }, { name: 'Size X', v: mx[0] - mn[0], t: 'len' }, { name: 'Size Y', v: mx[1] - mn[1], t: 'len' }, { name: 'Size Z', v: mx[2] - mn[2], t: 'len' }]) + (tp.closed ? '' : '<div class="m">This body has open edges, so the volume is a rough number.</div>'); }
-      else { const info = TP.singleInfo(e.b.tp, e); html = title(info.title) + (info.rows.length ? rows(info.rows) : '<div class="m">Pick a second item to measure a distance.</div>'); if (info.rows.length) label(e.pick, fmt(info.rows[0].v, info.rows[0].t)); }
+      else { const info = TP.singleInfo(e.b.tp, e); html = title(info.title) + (info.rows.length ? rows(info.rows) : '<div class="m">Pick a second item to measure a distance.</div>'); const sg = TP.singleSeg(e.b.tp, e, e.b.group.position.toArray()); if (sg) segs.push(sg); if (info.rows.length) label(sg ? V.mul(V.add(sg[0], sg[1]), 0.5) : e.pick, fmt(info.rows[0].v, info.rows[0].t), sg); }
     } else {
       const vs = sel.filter(e => e.type === 'vertex'), ed = sel.find(e => e.type === 'edge'); let done = false;
       if (sel.length === 3 && vs.length === 2 && ed && vs[0].b === ed.b && vs[1].b === ed.b) {
         const L = TP.pathAlong(ed.b.tp, ed.b.tp.edges[ed.id], vs[0].id, vs[1].id);
-        if (L !== null) { const a = vs[0].pick, b = vs[1].pick; html = title('Along the edge') + rows([{ name: 'Path length', v: L, t: 'len' }, { name: 'Straight line', v: V.dist(a, b), t: 'len' }]); segs.push([a, b]); label(V.mul(V.add(a, b), 0.5), fmt(L, 'len')); done = true; }
+        if (L !== null) { const a = vs[0].pick, b = vs[1].pick; html = title('Along the edge') + rows([{ name: 'Path length', v: L, t: 'len' }, { name: 'Straight line', v: V.dist(a, b), t: 'len' }]); segs.push([a, b]); label(V.mul(V.add(a, b), 0.5), fmt(L, 'len'), [a, b]); done = true; }
       }
       if (!done) (sel.length === 2 ? [[0, 1]] : [[0, 1], [1, 2], [0, 2]]).forEach(pr => {
         const r = TP.pairMeasure(G(sel[pr[0]]), G(sel[pr[1]]), prefs.mmode), main = r.vals.find(x => x.t === 'len'), ang = r.vals.find(x => x.t === 'ang');
         html += title(`${pr[0] + 1} ${describe(sel[pr[0]])} to ${pr[1] + 1} ${describe(sel[pr[1]])}`) + rows(sel.length === 3 ? r.vals.filter(x => x.t === 'len') : r.vals);
-        segs.push(r.seg); const f = fmt(main.v, 'len'); label(V.mul(V.add(r.seg[0], r.seg[1]), 0.5), ang && sel.length === 2 ? [fmt(ang.v, 'ang')[0], f.join(' / ')] : f);
+        segs.push(r.seg); exts.push(...r.ext); const f = fmt(main.v, 'len'); label(V.mul(V.add(r.seg[0], r.seg[1]), 0.5), ang && sel.length === 2 ? [fmt(ang.v, 'ang')[0], f.join(' / ')] : f, r.seg);
       });
     }
+    mLines = segs;
     if (segs.length) {
       const a = [], pts = []; segs.forEach(s => { a.push(...s[0], ...s[1]); pts.push(...s[0], ...s[1]); });
       const g = new T3.LineSegmentsGeometry(); g.setPositions(a); const ln = new T3.LineSegments2(g, M.fat(isDark() ? 0x35d05a : 0x1f8f3a, 2.5)); ln.renderOrder = 10; ln.frustumCulled = false; m.root.add(ln); mObjs.push(ln);
-      const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.BufferAttribute(new Float32Array(pts), 3)); const po = new T3.Points(pg, new T3.PointsMaterial({ color: isDark() ? 0x35d05a : 0x1f8f3a, size: 8 * dpr, sizeAttenuation: false, depthTest: false })); po.renderOrder = 11; po.frustumCulled = false; m.root.add(po); mObjs.push(po);
+      if (exts.length) { const eg = new T3.LineSegmentsGeometry(); eg.setPositions(exts.flat(2)); const el = new T3.LineSegments2(eg, M.fat(isDark() ? 0x35d05a : 0x1f8f3a, 1.2)); el.renderOrder = 10; el.frustumCulled = false; m.root.add(el); mObjs.push(el); }
+      const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.BufferAttribute(new Float32Array(pts), 3)); const po = new T3.Points(pg, new T3.PointsMaterial({ color: isDark() ? 0x35d05a : 0x1f8f3a, size: 8 * dpr, sizeAttenuation: false, depthTest: false, transparent: true })); po.renderOrder = 11; po.frustumCulled = false; m.root.add(po); mObjs.push(po);
     }
     $('#mres').innerHTML = html; placePad(); need();
   }
@@ -537,7 +545,7 @@
   mq.addEventListener('change', () => { applyStyle(); renderMeasure(); }); new ResizeObserver(resize).observe(vp);
 
   /* ---------- embedding API ---------- */
-  window.UniView = { load: loadBuffer, openUrl, openFiles, view: v => VIEWS[v] && goTo(viewQ(v)), style: s => { if (SNAME[s]) { prefs.style = s; applyStyle(); } }, fit: () => fit(), measure: setMeasure, state: S, prefs, pickAt, camera: C, project: (p, b) => { applyCam(); world.updateMatrixWorld(true); const v = new T3.Vector3(p[0], p[1], p[2]); if (b) v.add(b.group.position); S.model.root.localToWorld(v).project(cam); const r = vp.getBoundingClientRect(); return [r.left + (v.x * 0.5 + 0.5) * W, r.top + (0.5 - v.y * 0.5) * H]; } };
+  window.UniView = { load: loadBuffer, openUrl, openFiles, view: v => VIEWS[v] && goTo(viewQ(v)), style: s => { if (SNAME[s]) { prefs.style = s; applyStyle(); } }, fit: () => fit(), measure: setMeasure, measureLines: () => mLines, state: S, prefs, pickAt, camera: C, project: (p, b) => { applyCam(); world.updateMatrixWorld(true); const v = new T3.Vector3(p[0], p[1], p[2]); if (b) v.add(b.group.position); S.model.root.localToWorld(v).project(cam); const r = vp.getBoundingClientRect(); return [r.left + (v.x * 0.5 + 0.5) * W, r.top + (0.5 - v.y * 0.5) * H]; } };
   window.addEventListener('message', e => { const d = e.data; if (!d || d.type !== 'uniview.load') return; if (d.data) loadBuffer(d.name || 'file', typeof d.data === 'string' ? new TextEncoder().encode(d.data).buffer : d.data); else if (d.url) openUrl(d.url, d.name).catch(err => toast('Could not open ' + d.url)); });
   (async () => {
     resize(); applyStyle(); show(-1);
