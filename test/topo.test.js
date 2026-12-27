@@ -63,3 +63,23 @@ require('occt-import-js')().then(occt=>{
   const tq=T.buildTopo(q,null,null);assert([...Array(tq.nF).keys()].some(f=>{const i=T.faceInfo(tq,f);return i.kind==='plane'&&Math.abs(i.area-1000)<0.5;}));
   console.log('mesh faces test OK');
 }
+// flat faces with many holes that do not lie opposite each other: the answer is the same, and it takes few steps (this froze the page for seconds)
+{
+  const V=T.V,sq=a=>{const c=Math.cos(a),s=Math.sin(a),k=5/Math.max(Math.abs(c),Math.abs(s));return [c*k,s*k];};
+  // sheet of nx x ny squares of 10 with a 6 mm hole each; skip(i,j) leaves a square out; put() places each point
+  const sheet=(nx,ny,skip,up,put)=>{const p=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(skip(i,j))continue;for(let k=0;k<48;k++){const a=k/48*2*Math.PI,b=(k+1)/48*2*Math.PI,A=sq(a),B=sq(b),x=i*10+5,y=j*10+5,q=[[x+3*Math.cos(a),y+3*Math.sin(a)],[x+A[0],y+A[1]],[x+B[0],y+B[1]],[x+3*Math.cos(b),y+3*Math.sin(b)]];for(const t of up?[0,1,2,0,2,3]:[0,2,1,0,3,2])p.push(...put(q[t]));}}return T.buildTopo(new Float32Array(p),null,null);};
+  const c=Math.cos(0.7),s=Math.sin(0.7),turn=([x,y,z])=>{const u=c*x-s*y,w=s*x+c*y;return [u,c*w-s*z,s*w+c*z];};
+  const run=(name,a,b,ov,at)=>{
+    for(const t of [a,b]){assert.equal(t.nF,1);assert.equal(T.faceInfo(t,0).kind,'plane');}
+    const A=T.geomOf(a,{type:'face',id:0,pick:at[0]}),B=T.geomOf(b,{type:'face',id:0,pick:at[1]}),m=T.pairMeasure(A,B,'normal'),n=T.faceIndex(a,0).tests+T.faceIndex(b,0).tests,all=a.T+b.T;
+    near(m.vals[0].v,20,2e-3);assert.equal(m.ext.length,ov?0:1);assert(n<all,`${name}: ${n} triangles looked at, face has ${all}`);
+    // the quick look-up says the same as walking every triangle
+    let r=1,on=0;const rnd=()=>(r=r*16807%2147483647)/2147483647;for(let i=0;i<300;i++){const q=B.pts[Math.floor(rnd()*B.pts.length)],p=V.add(q,V.mul(turn([rnd()-0.5,rnd()-0.5,0]),12)),h=B.on(p);on+=h;assert.equal(h,V.dist(B.near(p),p)<=B.tol);}assert(on>50&&on<290,`${on}`);
+  };
+  const no=()=>false,plate=sheet(20,20,no,true,([x,y])=>turn([x,y,0]));
+  run('side by side',plate,sheet(20,20,no,false,([x,y])=>turn([x+220,y,20])),false,[turn([1,1,0]),turn([419,199,20])]);
+  run('opposite',plate,sheet(20,20,no,false,([x,y])=>turn([x+4,y+3,20])),true,[turn([5,5,0]),turn([199,198,20])]);
+  // a small plate opposite the opening of a frame: the outer boxes overlap, the faces do not
+  run('in the opening',sheet(20,20,(i,j)=>i>3&&i<16&&j>3&&j<16,true,([x,y])=>turn([x,y,0])),sheet(11,11,no,false,([x,y])=>turn([x+45,y+45,20])),false,[turn([1,1,0]),turn([100,100,20])]);
+  console.log('many holes test OK');
+}
