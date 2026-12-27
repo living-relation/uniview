@@ -435,10 +435,10 @@
   function squareOn(A, B) {
     const foot = (X, p) => X.k === 'plane' ? onPlane(X, p) : onLine(X, p), on = (X, p) => X.on ? X.on(p) : dist(X.near(p), p) <= X.tol, mid = mul(add(A.pick, B.pick), 0.5);
     const a0 = foot(A, A.pick), b0 = foot(B, a0); if (on(B, b0) && on(A, a0)) return [a0, b0];
-    const b1 = foot(B, B.pick), a1 = foot(A, b1); if (on(A, a1) && on(B, b1)) return [a1, b1];
-    const c = []; A.pts.forEach(p => { const a = foot(A, p); c.push([a, foot(B, a), B]); }); B.pts.forEach(p => { const b = foot(B, p); c.push([foot(A, b), b, A]); });
+    const a1 = foot(A, foot(B, B.pick)), b1 = foot(B, a1); if (on(A, a1) && on(B, b1)) return [a1, b1];
+    const c = []; [...A.pts, ...B.pts].forEach(p => { const a = foot(A, p); c.push([a, foot(B, a)]); }); /* always A first, then B: from a face to an edge beside it, the way back would be slanted */
     c.forEach(x => { x.d = dist(mul(add(x[0], x[1]), 0.5), mid); }); c.sort((x, y) => x.d - y.d);
-    for (const x of c) if (on(x[2], x[2] === B ? x[1] : x[0])) return [x[0], x[1]];
+    for (const x of c) if (on(A, x[0]) && on(B, x[1])) return [x[0], x[1]];
     return [a0, b0];
   }
   const RANK = { point: 0, line: 1, plane: 2, generic: 3 };
