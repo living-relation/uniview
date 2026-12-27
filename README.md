@@ -39,7 +39,7 @@ Want it on a web server instead? Run `npm run serve` and browse to http://localh
 | Kind | Types | Notes |
 |---|---|---|
 | CAD solids | STEP/STP, IGES/IGS, BREP | True faces and edges, so measuring is exact. Inch STEP files are read as inches. |
-| Meshes | STL (binary and text), 3MF, OBJ, PLY, GLB/GLTF | Edges are worked out from crease angles |
+| Meshes | STL (binary and text), 3MF, OBJ, PLY, GLB/GLTF | Edges are worked out from crease angles; flat and round faces are told apart, so a click stops where a rounded corner starts |
 | Documents | PDF, Word (.docx), JSON, CSV/TSV, text, Markdown, G-code and code files | Read-only, zoom in and out |
 | Images | PNG, JPG, SVG, GIF, WebP, BMP | |
 | Not possible | SLDPRT, SLDASM, F3D, IPT, CATPART, DWG | A browser can't read these. Export a STEP (or a PDF for drawings). |
@@ -52,7 +52,7 @@ Want it on a web server instead? Run `npm run serve` and browse to http://localh
 | Orthographic or perspective | One button switches | 🟢 works |
 | Five display styles | Wireframe, hidden lines visible, hidden lines removed, shaded, shaded with edges | 🟢 works |
 | Horizon lines | Curved faces show dashed outline lines as you turn the model | 🟢 works |
-| Measure tool | Length, diameter, radius, area, volume; distance or angle between up to 3 picks; mm, inch or both | 🟢 works |
+| Measure tool | Length, diameter, radius, area, volume; distance or angle between up to 3 picks; mm, inch or both. Picked faces are outlined, and the line that was measured is always shown with its value on it | 🟢 works |
 | Body list | Show, hide or select whole bodies; drag bodies apart | 🟢 works |
 | Quick toolbar | Right-click (or press and hold) for the views and actions that fit what you clicked | 🟢 works |
 | Touch and phones | Pan, pinch zoom, tap, rotate arrow pad, big buttons | 🟢 works (tested on an emulated phone) |

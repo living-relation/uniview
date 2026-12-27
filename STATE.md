@@ -1,8 +1,8 @@
 # STATE (max 30 lines, overwrite only)
 Repo: uniview
 Branch: main (integration branch feat/uniview)
-Last_Verified_SHA: bc168d1
-Updated: 2026-12-19 -- Claude
+Last_Verified_SHA: 821c4dd
+Updated: 2026-12-27 -- Claude Code
 
 ## Current Goal
 - Objective: Lightweight viewer for 3D CAD models and documents
@@ -13,9 +13,9 @@ Updated: 2026-12-19 -- Claude
 - Detail: none
 
 ## Next Single Step
-- [NEXT] Owner tries UniView on real files and a real phone; agents fix what he marks up
+- [NEXT] Owner tries face picking and measuring on his real mesh files and a real phone; agents fix what he marks up
 
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: D-2026-12-19-start
+- Latest_ADR: D-2026-12-27-real-mesh-faces

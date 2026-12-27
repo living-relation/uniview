@@ -37,3 +37,29 @@ require('occt-import-js')().then(occt=>{
   console.log('line lengths',[...new Set(tp.edges.filter(e=>e.kind==='line').map(e=>e.len.toFixed(2)))].join(' '));
   console.log('STEP funnel test OK');
 }).catch(e=>{console.error(e);process.exit(1);});
+// mesh file with rounded corners: a click must give one real face, not side + corner + top + corner + side
+{
+  const b=fs.readFileSync(__dirname+'/fixtures/clip.stl'),n=b.readUInt32LE(80),p=new Float32Array(n*9);for(let i=0;i<n;i++)for(let k=0;k<9;k++)p[i*9+k]=b.readFloatLE(84+i*50+12+k*4);
+  const tp=T.buildTopo(p,null,null),F=[...Array(tp.nF).keys()].map(f=>Object.assign({f},T.faceInfo(tp,f))),at=(n,x)=>F.filter(i=>i.kind==='plane'&&V.dot(i.n,n)>0.9999&&Math.abs(V.dot(i.p,n)-x)<1e-3),V=T.V;
+  assert.equal(tp.nF,47);
+  const top=at([0,0,1],30);assert.equal(top.length,1);near(top[0].area,40*25,0.01); // stops at the tangent of the R5 corners
+  const L=at([-1,0,0],25),R=at([1,0,0],25);assert.equal(L.length,1);assert.equal(R.length,1);
+  const r5=F.filter(i=>i.kind==='cyl'&&!i.full&&Math.abs(i.r-5)<0.01&&Math.abs(i.h-25)<0.01);assert.equal(r5.length,2);r5.forEach(i=>near(i.span,Math.PI/2,0.02));
+  // no line is drawn at a tangent: outline edges are the same as before the split
+  assert(tp.edges.every(e=>e.f2<0||e.f1!==e.f2));
+  // square-on between the two sides: 50, and the line ends on both faces wherever the clicks were
+  const G=(i,pick)=>T.geomOf(tp,{type:'face',id:i.f,pick});
+  for(const [a,c] of [[[-25,-20,20],[25,-3,-20]],[[-25,-2,-25],[25,-22,24]]]){const A=G(L[0],a),B=G(R[0],c),m=T.pairMeasure(A,B,'normal');near(m.vals[0].v,50);assert.equal(m.ext.length,0);near(V.dist(A.near(m.seg[0]),m.seg[0]),0);near(V.dist(B.near(m.seg[1]),m.seg[1]),0);near(V.dist(m.seg[0],m.seg[1]),50);}
+  const pp=T.pairMeasure(G(L[0],[-25,-20,20]),G(R[0],[25,-3,10]),'point');near(V.dist(...pp.seg),pp.vals[0].v,1e-6);assert(pp.vals[0].v>50);
+  // one pick: the line shown is the size shown
+  const s1=(ent)=>[T.singleInfo(tp,ent).rows[0].v,T.singleSeg(tp,ent)];
+  let [v,sg]=s1({type:'face',id:r5[0].f});near(V.dist(...sg),v);[v,sg]=s1({type:'edge',id:tp.edges.find(e=>e.kind==='line').id});near(V.dist(...sg),v);[v,sg]=s1({type:'edge',id:tp.edges.find(e=>e.kind==='circle').id});near(V.dist(...sg),v);
+  assert.equal(T.singleSeg(tp,{type:'face',id:top[0].f}),null);assert(T.faceBorder(tp,top[0].f).length%6===0);
+  // faces that do not overlap: a helper line leads from the end of the measure line back to the face
+  const bx=box(10,10,10),by=T.buildTopo(bx.map((q,i)=>i%3===0?q+40:i%3===2?q+30:q),null,null),bz=T.buildTopo(bx,null,null),up=t=>[...Array(6).keys()].find(f=>T.faceInfo(t,f).n[2]>0.9),dn=t=>[...Array(6).keys()].find(f=>T.faceInfo(t,f).n[2]<-0.9);
+  const mm=T.pairMeasure(T.geomOf(bz,{type:'face',id:up(bz),pick:[5,5,10]}),T.geomOf(by,{type:'face',id:dn(by),pick:[45,5,30]}),'normal');near(mm.vals[0].v,20);assert.equal(mm.ext.length,1);
+  // same part with numbers rounded to 3 decimals, turned in space
+  const c=Math.cos(0.7),s=Math.sin(0.7),q=p.slice();for(let i=0;i<q.length;i+=3){const x=c*p[i]-s*p[i+1],y=s*p[i]+c*p[i+1],z=p[i+2];q[i]=x;q[i+1]=c*y-s*z;q[i+2]=s*y+c*z;for(let k=0;k<3;k++)q[i+k]=Math.round(q[i+k]*1000)/1000;}
+  const tq=T.buildTopo(q,null,null);assert([...Array(tq.nF).keys()].some(f=>{const i=T.faceInfo(tq,f);return i.kind==='plane'&&Math.abs(i.area-1000)<0.5;}));
+  console.log('mesh faces test OK');
+}

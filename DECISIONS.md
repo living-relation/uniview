@@ -36,3 +36,13 @@ Entry format: `## D-YYYY-MM-DD-<slug>: <title>`, then ID, Status, Context, Decis
 - **Supersedes:** none.
 - **Reopen if:** a free, browser-side reader for one of these formats appears.
 
+
+## D-2026-12-27-real-mesh-faces: a click on a mesh picks one real face
+- **Status:** accepted, 2026-12-27 (owner's request)
+- **Context:** STL, 3MF, OBJ, PLY and GLB files hold only triangles. Joining neighbours that meet under 15 degrees ran a flat side, its rounded corner, the top and the far side together, so two opposite sides could not be measured.
+- **Decision:** find flat patches first, then rows of patches that lie on one cylinder, then wide flats, and join only what is left as free curves. The tolerance follows how coarsely the file rounds its numbers. Drawn edges and shading stay as they were: a tangent gets no line. A picked face is outlined, a square-on line is placed where it touches both faces, and every length, diameter or radius shows its line.
+- **Rejected:** a smaller joining angle (rounded corners fall apart into slivers); drawing tangent lines (changes the look nobody asked to change).
+- **Limits:** a curve made of steps over 15 degrees still counts as separate flats. Splitting adds up to about 3 seconds on a mesh of half a million triangles.
+- **Held by:** the mesh faces test in `test/topo.test.js`, `test/e2e/measure.py`.
+- **Supersedes:** none.
+- **Reopen if:** a real part picks a wrong face.

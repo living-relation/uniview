@@ -5,7 +5,7 @@
   "description": "Lightweight viewer for 3D CAD models and documents",
   "scripts": {
     "test": "node test/topo.test.js",
-    "e2e": "python3 test/e2e/formats.py && python3 test/e2e/desktop.py && python3 test/e2e/touch.py",
+    "e2e": "python3 test/e2e/formats.py && python3 test/e2e/desktop.py && python3 test/e2e/measure.py && python3 test/e2e/touch.py",
     "libs": "bash scripts/make-libs.sh",
     "serve": "python3 -m http.server 8080 --directory app"
   },
