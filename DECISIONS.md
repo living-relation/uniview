@@ -47,3 +47,13 @@ Entry format: `## D-YYYY-MM-DD-<slug>: <title>`, then ID, Status, Context, Decis
 - **Held by:** the mesh faces and many holes tests in `test/topo.test.js`, `test/e2e/measure.py`.
 - **Supersedes:** none.
 - **Reopen if:** a real part picks a wrong face.
+
+## D-2026-12-27-one-viewer: one UniView page, everything else copies from it
+- **Status:** accepted, 2026-12-27 (owner: "can we have just one?")
+- **Context:** the viewer lived in the repo, on the public page, inside the claude.ai skill and in model pages, and none updated another, so each fix had to be delivered several times.
+- **Decision:** the repo holds the code and the public UniView page is its published copy (exactly `app/`). The skill carries no viewer: it gives the page link, or makes a model page by copying the page's current files. Model files are stored as base64 text (`name.ext.b64.txt`), because claude.ai pages do not serve them. A start-list file that fails no longer stops the rest.
+- **Rejected:** a viewer inside the skill (needs a zip upload by hand for every fix); embedding the page in others (outsiders and other apps may not see it).
+- **Limits:** a model page keeps the viewer it was made with until someone renews it.
+- **Held by:** the base64 check in `test/e2e/formats.py`. No test can hold that the page equals `app/`: compare its file hashes after publishing.
+- **Supersedes:** none.
+- **Reopen if:** claude.ai pages can load another page's files directly.

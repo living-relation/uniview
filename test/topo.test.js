@@ -26,7 +26,7 @@ m=T.pairMeasure(T.geomOf(tp,{type:'edge',id:0}),T.geomOf(tp,{type:'edge',id:1}),
 console.log('topo unit tests OK');
 // STEP funnel through occt
 require('occt-import-js')().then(occt=>{
-  const r=occt.ReadStepFile(fs.readFileSync(__dirname+'/../app/files/funnel.step'),null);assert(r.success);
+  const r=occt.ReadStepFile(fs.readFileSync(__dirname+'/fixtures/funnel.step'),null);assert(r.success);
   const me=r.meshes[0],pos=Float32Array.from(me.attributes.position.array),idx=Uint32Array.from(me.index.array),tf=new Int32Array(idx.length/3).fill(-1);
   me.brep_faces.forEach((f,i)=>{for(let t=f.first;t<=f.last;t++)tf[t]=i;});
   const t0=Date.now(),tp=T.buildTopo(pos,idx,tf);
