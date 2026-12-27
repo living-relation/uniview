@@ -514,7 +514,12 @@
     $('#busy').style.display = 'none';
   }
   async function openFiles(list) { for (const f of Array.from(list)) await loadBuffer(f.name, await f.arrayBuffer()); }
-  async function openUrl(url, name) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); await loadBuffer(name || decodeURIComponent(url.split(/[?#]/)[0].split('/').pop()), await r.arrayBuffer()); }
+  /* name.ext.b64.txt = name.ext stored as base64 text, for hosts that do not serve model files (claude.ai pages) */
+  async function openUrl(url, name) {
+    const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+    name = name || decodeURIComponent(url.split(/[?#]/)[0].split('/').pop()); const real = name.replace(/\.b64\.txt$/i, '');
+    await loadBuffer(real, real === name ? await r.arrayBuffer() : Uint8Array.from(atob((await r.text()).trim()), c => c.charCodeAt(0)).buffer);
+  }
 
   /* ---------- UI wiring ---------- */
   $('#bOpen').innerHTML = ICON.open + 'Open'; $('#bFit').innerHTML = ICON.fit; $('#bMarks').innerHTML = ICON.marks; $('#bMeasure').innerHTML = ICON.ruler; $('#bSet').innerHTML = ICON.set;
@@ -550,7 +555,7 @@
   (async () => {
     resize(); applyStyle(); show(-1);
     const qs = new URLSearchParams(location.search).get('src');
-    try { if (qs) for (const u of qs.split(',')) await openUrl(u); else if (location.protocol !== 'file:') { const r = await fetch('files/manifest.json'); if (r.ok) { const mf = await r.json(); for (const n of mf.files || []) await openUrl('files/' + n, n); if (S.files.length) show(mf.open || 0); } } } catch (e) { }
+    try { if (qs) for (const u of qs.split(',')) await openUrl(u); else if (location.protocol !== 'file:') { const r = await fetch('files/manifest.json'); if (r.ok) { const mf = await r.json(); for (const n of mf.files || []) try { await openUrl('files/' + n, n); } catch (e) { toast('Could not open ' + n); } if (S.files.length) show(mf.open || 0); } } } catch (e) { }
     try { if (window.parent !== window) window.parent.postMessage({ type: 'uniview.ready' }, '*'); } catch (e) { }
   })();
 })();

@@ -17,5 +17,12 @@ async def main():
             check(n, ok, r)
         before = await pg.evaluate('UniView.state.files.length'); await pg.evaluate(f"UniView.openUrl('{FIX}fake.sldprt').then(()=>1)")
         check('native CAD file is refused with a message', await pg.evaluate('UniView.state.files.length') == before and 'STEP' in await pg.evaluate("document.querySelector('#toast').textContent"))
+        # a model stored as base64 text opens under its own name, and one file that fails does not stop the rest of the start list
+        import base64
+        raw = base64.b64encode(open(os.path.join(ROOT, 'test/fixtures/plate.glb'), 'rb').read()).decode()
+        await pg.route('**/files/manifest.json', lambda r: r.fulfill(json={'files': ['gone.step', 'plate.glb.b64.txt', 'funnel.step.b64.txt'], 'open': 0}))
+        await pg.route('**/files/plate.glb.b64.txt', lambda r: r.fulfill(content_type='text/plain', body=raw + '\n'))
+        await pg.goto(URL); await pg.wait_for_function('window.UniView && UniView.state.files.length > 1', timeout=60000); await pg.wait_for_timeout(600)
+        r = await pg.evaluate(INFO); check('base64 model in the start list', r['name'] == 'plate.glb' and r['closed'] and r['circles'] >= 2, r)
         check('no page errors', not errs, errs); await b.close()
 run(main)

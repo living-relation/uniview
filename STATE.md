@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: uniview
 Branch: main (integration branch feat/uniview)
-Last_Verified_SHA: 67e1950
+Last_Verified_SHA: 7ea1c77
 Updated: 2026-12-27 -- Claude Code
 
 ## Current Goal
@@ -18,4 +18,4 @@ Updated: 2026-12-27 -- Claude Code
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: D-2026-12-27-real-mesh-faces
+- Latest_ADR: D-2026-12-27-one-viewer
