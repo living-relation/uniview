@@ -58,3 +58,22 @@ Entry format: `## D-YYYY-MM-DD-<slug>: <title>`, then ID, Status, Context, Decis
 - **Held by:** the base64 check in `test/e2e/formats.py`. No test can hold that the page equals `app/`: compare its file hashes after publishing.
 - **Supersedes:** none.
 - **Reopen if:** claude.ai pages can load another page's files directly.
+
+## D-2026-12-27-page-only: the UniView page is the only one, no skill
+- **Status:** accepted, 2026-12-27 (owner: "Why do we need a skill and an artifact can't we just have one")
+- **Context:** the skill had already lost its viewer copy and only explained how to use the page.
+- **Decision:** no claude.ai skill. The public UniView page is the one UniView; the how-to for Claude is `docs/model-pages.md` here.
+- **Rejected:** keeping a text-only skill beside the page.
+- **Limits:** a chat knows the page only from the owner's preferences or when given the link.
+- **Held by:** no test can hold it: the skill list lives in the owner's claude.ai account.
+- **Supersedes:** the skill part of D-2026-12-27-one-viewer.
+- **Reopen if:** the owner asks for a skill again.
+
+## D-2026-12-27-no-3d-message: say so when 3D cannot start
+- **Status:** accepted, 2026-12-27
+- **Context:** without WebGL the script stopped at its first 3D call, leaving a nearly empty page with dead buttons and no reason.
+- **Decision:** a bar under the toolbar says that 3D could not start, or that it stopped; documents and buttons keep working. The bar is built in `app/js/app.js`, so an older model page gets it when its js files are renewed.
+- **Rejected:** a second, software 3D engine.
+- **Held by:** `test/e2e/no3d.py`.
+- **Supersedes:** none.
+- **Reopen if:** a device in use has no WebGL.

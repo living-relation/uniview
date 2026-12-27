@@ -1,11 +1,6 @@
----
-name: uniview
-description: Use when the user wants to see, rotate, inspect or measure a 3D model (STEP, IGES, STL, 3MF, OBJ, PLY, GLB) or view a PDF, Word, JSON or text file in a viewer, or asks for the model viewer / UniView.
----
+# Show a model or document with UniView (guide for Claude)
 
-# UniView: show a model or document in the viewer
-
-There is one UniView, the master page: https://claude.ai/artifact/AC4kgma7zHMTpC2dMRo5Cs (slug `4a6dbe0e-12fc-4ce6-a3e5-25e94c3458f0`). Its code is kept in https://github.com/living-relation/uniview, folder `app/`. This skill carries no viewer. If a `viewer/` folder still sits beside this file, it is an old copy: never use it.
+There is one UniView, the master page: https://claude.ai/artifact/AC4kgma7zHMTpC2dMRo5Cs (slug `4a6dbe0e-12fc-4ce6-a3e5-25e94c3458f0`). Its code is kept in https://github.com/living-relation/uniview, folder `app/`. There is no separate skill: a claude.ai skill named `uniview` is an old copy, never use it.
 
 ## Which way
 - **The user has the file and just wants to look at it:** give them the master page link and tell them to drop the file on it. The file stays in their browser. Done.
