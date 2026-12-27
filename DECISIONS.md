@@ -42,7 +42,8 @@ Entry format: `## D-YYYY-MM-DD-<slug>: <title>`, then ID, Status, Context, Decis
 - **Context:** STL, 3MF, OBJ, PLY and GLB files hold only triangles. Joining neighbours that meet under 15 degrees ran a flat side, its rounded corner, the top and the far side together, so two opposite sides could not be measured.
 - **Decision:** find flat patches first, then rows of patches that lie on one cylinder, then wide flats, and join only what is left as free curves. The tolerance follows how coarsely the file rounds its numbers. Drawn edges and shading stay as they were: a tangent gets no line. A picked face is outlined, a square-on line is placed where it touches both faces, and every length, diameter or radius shows its line.
 - **Rejected:** a smaller joining angle (rounded corners fall apart into slivers); drawing tangent lines (changes the look nobody asked to change).
-- **Limits:** a curve made of steps over 15 degrees still counts as separate flats. Splitting adds up to about 3 seconds on a mesh of half a million triangles.
-- **Held by:** the mesh faces test in `test/topo.test.js`, `test/e2e/measure.py`.
+- **Limits:** a curve made of steps over 15 degrees still counts as separate flats. Splitting adds up to about 3 seconds on a mesh of half a million triangles. A very fine mesh saved with 3 decimals can still split a smooth shape (a ball of 488,600 triangles gives 4,317 faces; at 65,024 triangles it stays one).
+- **Speed:** whether the square-on line lies on a flat face is looked up in a tree of boxes per face, not by walking every triangle: two plates with 900 holes that do not lie opposite each other froze the page for over 6 seconds, now under 0.1 (2026-12-27).
+- **Held by:** the mesh faces and many holes tests in `test/topo.test.js`, `test/e2e/measure.py`.
 - **Supersedes:** none.
 - **Reopen if:** a real part picks a wrong face.

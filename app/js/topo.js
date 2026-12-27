@@ -382,7 +382,7 @@
       const pts = [], st = Math.max(1, Math.ceil(idx.length / 300)), C = (t, k) => { const v = tp.tri[t * 3 + k] * 3; return [tp.wpos[v], tp.wpos[v + 1], tp.wpos[v + 2]]; };
       for (let i = 0; i < idx.length; i += st) { const a = C(idx[i], 0), b = C(idx[i], 1), c = C(idx[i], 2); pts.push(o(mul(add(add(a, b), c), 1 / 3)), o(mul(add(a, b), 0.5)), o(mul(add(b, c), 0.5)), o(mul(add(c, a), 0.5))); }
       const near = p => { const w = sub(p, off); let best = null, bd = Infinity; for (let i = 0; i < idx.length; i++) { const r = nearTri(w, C(idx[i], 0), C(idx[i], 1), C(idx[i], 2)), d = dist(r, w); if (d < bd) { bd = d; best = r; } } return o(best); };
-      return { k: 'plane', p: o(fi.p), n: fi.n, pick: pick || o(fi.p), pts, near, tol };
+      return { k: 'plane', p: o(fi.p), n: fi.n, pick: pick || o(fi.p), pts, near, tol, on: p => faceIndex(tp, ent.id).hit(sub(p, off), tol) };
     }
     if (fi.kind === 'cyl') return Object.assign(span(o(fi.p0), o(fi.p1)), { k: 'line', p: o(fi.p0), d: fi.d, axis: true, pick: pick || o(fi.p0) });
     const step = Math.max(1, Math.ceil(idx.length / 700)), pts = [];
@@ -390,6 +390,37 @@
     return { k: 'generic', pts, pick: pick || pts[0] };
   }
   function sample(flat, off) { const n = flat.length / 3, step = Math.max(1, Math.ceil(n / 1500)), out = []; for (let i = 0; i < n; i += step) out.push([flat[i * 3] + off[0], flat[i * 3 + 1] + off[1], flat[i * 3 + 2] + off[2]]); return out; }
+  /* does a point lie on a flat face? The triangles sit in a tree of boxes in the face's own plane, so a face with many holes costs a few triangles per question, not all of them.
+     Kept per face; tests = triangles looked at so far. */
+  function faceIndex(tp, f) {
+    if (!tp._ix) tp._ix = new Map(); let ix = tp._ix.get(f); if (ix) return ix;
+    const { tri, wpos } = tp, [u, v] = basis(faceInfo(tp, f).n), T = tp.faceTris.slice(tp.faceStart[f], tp.faceStart[f + 1]), m = T.length, bb = new Float64Array(m * 4), ord = new Uint32Array(m);
+    const C = (t, k) => { const i = tri[t * 3 + k] * 3; return [wpos[i], wpos[i + 1], wpos[i + 2]]; };
+    const grow = (b, i, x0, y0, x1, y1) => { if (x0 < b[i]) b[i] = x0; if (y0 < b[i + 1]) b[i + 1] = y0; if (x1 > b[i + 2]) b[i + 2] = x1; if (y1 > b[i + 3]) b[i + 3] = y1; };
+    for (let i = 0; i < m; i++) { ord[i] = i; bb.set([Infinity, Infinity, -Infinity, -Infinity], i * 4); for (let k = 0; k < 3; k++) { const p = C(T[i], k), x = dot(p, u), y = dot(p, v); grow(bb, i * 4, x, y, x, y); } }
+    /* node: box + either two child nodes (a, b) or a run of ord (a = -1 - start, b = end) */
+    const box = [], na = [], nb = [], node = () => { box.push(Infinity, Infinity, -Infinity, -Infinity); na.push(0); return nb.push(0) - 1; }, todo = [[node(), 0, m]];
+    while (todo.length) {
+      const [n, s, e] = todo.pop(), mid = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = s; i < e; i++) { const b = ord[i] * 4, x = bb[b] + bb[b + 2], y = bb[b + 1] + bb[b + 3]; grow(box, n * 4, bb[b], bb[b + 1], bb[b + 2], bb[b + 3]); grow(mid, 0, x, y, x, y); }
+      const ax = mid[2] - mid[0] >= mid[3] - mid[1] ? 0 : 1, cut = (mid[ax] + mid[ax + 2]) / 2; let j = s;
+      if (e - s > 4) for (let i = s; i < e; i++) { const b = ord[i] * 4 + ax; if (bb[b] + bb[b + 2] < cut) { const t = ord[i]; ord[i] = ord[j]; ord[j++] = t; } }
+      if (j === s || j === e) { na[n] = -1 - s; nb[n] = e; continue; }
+      na[n] = node(); nb[n] = node(); todo.push([na[n], s, j], [nb[n], j, e]);
+    }
+    ix = {
+      tests: 0,
+      hit(p, tol) {
+        const x = dot(p, u), y = dot(p, v), st = [0], out = (b, i) => x < b[i] - tol || y < b[i + 1] - tol || x > b[i + 2] + tol || y > b[i + 3] + tol;
+        while (st.length) {
+          const n = st.pop(); if (out(box, n * 4)) continue; if (na[n] >= 0) { st.push(na[n], nb[n]); continue; }
+          for (let i = -1 - na[n]; i < nb[n]; i++) { const q = ord[i]; if (out(bb, q * 4)) continue; ix.tests++; if (dist(nearTri(p, C(T[q], 0), C(T[q], 1), C(T[q], 2)), p) <= tol) return true; }
+        }
+        return false;
+      },
+    };
+    tp._ix.set(f, ix); return ix;
+  }
   /* nearest point of triangle abc to p */
   function nearTri(p, a, b, c) {
     const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap); if (d1 <= 0 && d2 <= 0) return a;
@@ -402,7 +433,7 @@
   }
   /* parallel picks: put the square-on line where it touches both picked items, as near to the clicks as it can */
   function squareOn(A, B) {
-    const foot = (X, p) => X.k === 'plane' ? onPlane(X, p) : onLine(X, p), on = (X, p) => dist(X.near(p), p) <= X.tol, mid = mul(add(A.pick, B.pick), 0.5);
+    const foot = (X, p) => X.k === 'plane' ? onPlane(X, p) : onLine(X, p), on = (X, p) => X.on ? X.on(p) : dist(X.near(p), p) <= X.tol, mid = mul(add(A.pick, B.pick), 0.5);
     const a0 = foot(A, A.pick), b0 = foot(B, a0); if (on(B, b0) && on(A, a0)) return [a0, b0];
     const b1 = foot(B, B.pick), a1 = foot(A, b1); if (on(A, a1) && on(B, b1)) return [a1, b1];
     const c = []; A.pts.forEach(p => { const a = foot(A, p); c.push([a, foot(B, a), B]); }); B.pts.forEach(p => { const b = foot(B, p); c.push([foot(A, b), b, A]); });
@@ -492,6 +523,6 @@
     return L;
   }
 
-  const api = { buildTopo, faceInfo, geomOf, pairMeasure, singleInfo, singleSeg, faceBorder, pathAlong, V, eig3, fitCircle2 };
+  const api = { buildTopo, faceInfo, geomOf, pairMeasure, singleInfo, singleSeg, faceBorder, faceIndex, pathAlong, V, eig3, fitCircle2 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else G.Topo = api;
 })(typeof window !== 'undefined' ? window : globalThis);
